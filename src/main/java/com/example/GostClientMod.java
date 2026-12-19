@@ -1,36 +1,31 @@
-package com.example;
+name: Build Fabric Mod
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.Text;
-import org.lwjgl.glfw.GLFW;
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
 
-public class GostClientMod implements ClientModInitializer {
-    private static boolean hudEnabled = false;
-    private static KeyBinding toggleKey;
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-    @Override
-    public void onInitializeClient() {
-        toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.gostclient.toggle",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_R,
-                "category.gostclient.hud"
-        ));
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (toggleKey.wasPressed()) {
-                hudEnabled = !hudEnabled;
-                if (client.player != null) {
-                    client.player.sendMessage(
-                            Text.literal("HUD: " + (hudEnabled ? "ON" : "OFF")),
-                            true
-                    );
-                }
-            }
-        });
-    }
-}
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build with Gradle
+        run: gradle build --no-daemon
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabric-mod-jar
+          path: build/libs/*.jar
